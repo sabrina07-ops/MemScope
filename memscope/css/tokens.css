@@ -1,0 +1,98 @@
+/* ==========================================================
+   Design tokens — "Blueprint" identity
+   Dark = night drafting table, Light = drawing paper.
+   Only three functional colours: accent (current / active),
+   changed (value just changed), error.
+   ========================================================== */
+
+:root {
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 10px;
+
+  --appbar-h: 52px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0a1424;
+  --bg-grid: rgba(120, 160, 220, 0.07);
+  --surface: #0e1a2f;
+  --surface-glass: rgba(14, 26, 47, 0.86);
+  --surface-2: #132340;
+  --surface-3: #1a2d4f;
+  --line: #223a63;
+  --line-strong: #2f4d80;
+
+  --text: #d9e6fa;
+  --text-2: #9bb0d0;
+  --text-3: #6d86ad;
+
+  --accent: #4fd1ff;
+  --accent-ink: #04202c;
+  --accent-soft: rgba(79, 209, 255, 0.13);
+  --accent-line: rgba(79, 209, 255, 0.5);
+
+  --changed: #ffb547;
+  --changed-soft: rgba(255, 181, 71, 0.15);
+
+  --error: #ff6b7a;
+  --error-soft: rgba(255, 107, 122, 0.14);
+
+  --ok: #5be3a4;
+
+  --syn-keyword: #a393ff;
+  --syn-type: #4fd1ff;
+  --syn-string: #8fe3a8;
+  --syn-number: #ffb86b;
+  --syn-comment: #5f7899;
+  --syn-func: #e7efff;
+  --syn-pp: #ff8fb0;
+
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #eef3fa;
+  --bg-grid: rgba(40, 80, 140, 0.07);
+  --surface: #fbfdff;
+  --surface-glass: rgba(251, 253, 255, 0.9);
+  --surface-2: #f0f5fb;
+  --surface-3: #e4ecf7;
+  --line: #cfdaec;
+  --line-strong: #a9bbd8;
+
+  --text: #14233f;
+  --text-2: #41567a;
+  --text-3: #6b7fa1;
+
+  --accent: #0a67c2;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(10, 103, 194, 0.09);
+  --accent-line: rgba(10, 103, 194, 0.5);
+
+  --changed: #c26a00;
+  --changed-soft: rgba(224, 138, 0, 0.14);
+
+  --error: #d12f45;
+  --error-soft: rgba(209, 47, 69, 0.09);
+
+  --ok: #16875b;
+
+  --syn-keyword: #6a4fd6;
+  --syn-type: #0a67c2;
+  --syn-string: #17803f;
+  --syn-number: #b45c00;
+  --syn-comment: #7a8dab;
+  --syn-func: #14233f;
+  --syn-pp: #c2287a;
+
+  --shadow: 0 8px 28px rgba(20, 50, 100, 0.12);
+}

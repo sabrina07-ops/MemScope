@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MemScope</title>
+  <meta name="description" content="Interactive C code visualization: watch variables, arrays and the call stack change as your program runs.">
+
+  <!-- Apply the saved theme before first paint (no flash) -->
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("ms-theme");
+        if (!t) t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", t);
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/workspace.css">
+  <link rel="stylesheet" href="css/viz.css">
+</head>
+<body>
+
+<header class="appbar">
+  <a class="brand" href="#/" aria-label="Home">
+    <span class="brand-mark" data-icon="logo"></span>
+    <span class="brand-name" data-brand>MemScope</span>
+  </a>
+  <nav class="nav" aria-label="Main">
+    <a href="#/" data-route="home">Dashboard</a>
+    <a href="#/workspace" data-route="workspace">Workspace</a>
+    <a href="#/learn" data-route="learn">Learn</a>
+    <a href="#/examples" data-route="examples">Examples</a>
+    <a href="#/about" data-route="about">About</a>
+  </nav>
+  <div class="appbar-end">
+    <button class="btn btn-ghost btn-icon" id="theme-toggle" type="button" aria-label="Switch between dark and light theme" title="Switch theme"></button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section class="view" id="view-home">
+    <div class="page">
+      <div class="hero grid-bg">
+        <div>
+          <span class="eyebrow">Interactive C visualizer</span>
+          <h1>See what your C code <em>does to memory</em>.</h1>
+          <p>Write a small C program, then step through it one instruction at a time. Variables, arrays and the call stack update live, so abstract ideas become something you can watch.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#/workspace"><i data-icon="terminal"></i>Open workspace</a>
+            <a class="btn" href="#/examples"><i data-icon="file-code"></i>Browse examples</a>
+          </div>
+        </div>
+
+        <div class="hero-demo" id="hero-demo" aria-hidden="true">
+          <div class="hd-code mono">
+            <div class="hd-line"><span class="hd-n">1</span><span><span class="k">int</span> a = 5;</span></div>
+            <div class="hd-line"><span class="hd-n">2</span><span><span class="k">int</span> b = 3;</span></div>
+            <div class="hd-line"><span class="hd-n">3</span><span><span class="k">int</span> sum = a + b;</span></div>
+            <div class="hd-line"><span class="hd-n">4</span><span>a = a * 2;</span></div>
+          </div>
+          <div class="hd-mem">
+            <div class="hd-cell" data-v="a"><div class="hd-name">int a</div><div class="hd-val">·</div><div class="hd-was"></div></div>
+            <div class="hd-cell" data-v="b"><div class="hd-name">int b</div><div class="hd-val">·</div><div class="hd-was"></div></div>
+            <div class="hd-cell" data-v="sum"><div class="hd-name">int sum</div><div class="hd-val">·</div><div class="hd-was"></div></div>
+          </div>
+          <div class="hd-caption" id="hd-caption">Press play in the workspace to try it yourself.</div>
+        </div>
+        <span class="sheet-label">Sheet 01 · Prototype</span>
+      </div>
+
+      <div class="section">
+        <div class="section-head">
+          <h2 id="resume-title">Start with an example</h2>
+          <a href="#/examples">All examples</a>
+        </div>
+        <div class="ex-grid" id="home-examples"></div>
+      </div>
+
+      <div class="section">
+        <div class="section-head"><h2>What the workspace gives you</h2></div>
+        <div class="steps3">
+          <div class="feat"><span class="feat-n">01</span><h3>Step through the code</h3><p>Run one instruction at a time, go back when you miss something, or let it play. The current line is always highlighted in the editor.</p></div>
+          <div class="feat"><span class="feat-n">02</span><h3>Watch memory change</h3><p>Values that just changed glow amber and show what they were before. New variables, array cells and stack frames appear as they are created.</p></div>
+          <div class="feat"><span class="feat-n">03</span><h3>Understand the error</h3><p>When something goes wrong, the debugger points to the line and the exact element, then explains why it happened and how to fix it.</p></div>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <span class="chip chip-warn">Prototype</span>
+        <p><strong>Front-end first.</strong> The interface plays prepared execution traces. The real C engine that analyses your own code is developed separately and will plug into the same data format.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= WORKSPACE ================= -->
+  <section class="view view-ws" id="view-workspace">
+    <div class="ws" id="ws">
+
+      <div class="ws-toolbar">
+        <div class="tb-group">
+          <div class="select-wrap"><select id="example-select" aria-label="Choose an example"></select></div>
+        </div>
+
+        <div class="tb-group tb-controls" role="toolbar" aria-label="Execution controls">
+          <button class="btn" id="btn-prev" type="button" title="Previous step (←)"><i data-icon="skip-back"></i><span>Prev</span></button>
+          <button class="btn" id="btn-step" type="button" title="Next step (→)"><i data-icon="skip-forward"></i><span>Step</span></button>
+          <button class="btn btn-primary" id="btn-run" type="button" title="Run / Pause (Space)"><i data-icon="play"></i><span>Run</span></button>
+          <button class="btn" id="btn-reset" type="button" title="Reset (R)"><i data-icon="rotate-ccw"></i><span>Reset</span></button>
+        </div>
+
+        <div class="tb-timeline">
+          <input type="range" id="timeline" min="0" max="0" value="0" aria-label="Execution timeline">
+          <span class="tl-mark" id="tl-mark" hidden></span>
+        </div>
+
+        <div class="tb-group tb-meta">
+          <span class="step-count" id="step-count">0 / 0</span>
+          <div class="select-wrap select-sm">
+            <select id="speed" aria-label="Playback speed">
+              <option value="0.5">0.5×</option>
+              <option value="1" selected>1×</option>
+              <option value="2">2×</option>
+              <option value="4">4×</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="ws-body">
+        <div class="ws-top">
+
+          <section class="panel p-editor" aria-label="Code editor">
+            <header class="panel-head">
+              <span class="panel-idx">01</span><h2>Editor</h2>
+              <span class="panel-meta">
+                <span class="chip chip-warn" id="edited-chip" hidden>Edited · trace unchanged</span>
+                <button class="btn btn-ghost btn-sm" id="btn-restore" type="button" hidden>Restore</button>
+                <span class="chip" id="file-chip">main.c</span>
+              </span>
+            </header>
+            <div class="panel-body"><div id="editor"></div></div>
+          </section>
+
+          <div class="splitter splitter-v" data-split="editor-w" data-target=".p-editor" role="separator" aria-orientation="vertical" aria-label="Resize editor" tabindex="0"></div>
+
+          <section class="panel p-viz" aria-label="Visualization">
+            <header class="panel-head">
+              <span class="panel-idx">02</span><h2>Visualization</h2>
+              <span class="panel-meta" id="viz-meta"></span>
+            </header>
+            <div class="explain" aria-live="polite">
+              <span class="explain-line is-idle" id="explain-line">—</span>
+              <p class="explain-text" id="explain-text"></p>
+            </div>
+            <div class="viz-body">
+              <div class="viz-grid">
+                <div class="viz-col" id="col-side"></div>
+                <div class="viz-col" id="col-main"></div>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <div class="splitter splitter-h" data-split="bottom-h" data-target=".ws-bottom" data-invert role="separator" aria-orientation="horizontal" aria-label="Resize bottom panels" tabindex="0"></div>
+
+        <div class="ws-bottom">
+          <section class="panel p-output" aria-label="Program output">
+            <header class="panel-head">
+              <span class="panel-idx">03</span><h2>Output</h2>
+              <span class="panel-meta"><span class="chip" id="out-chip">terminal</span></span>
+            </header>
+            <div class="panel-body"><pre class="out-body" id="out-body"></pre></div>
+          </section>
+
+          <div class="splitter splitter-v" data-split="dbg-w" data-target=".p-debug" data-invert role="separator" aria-orientation="vertical" aria-label="Resize debugger" tabindex="0"></div>
+
+          <section class="panel p-debug" id="panel-debug" aria-label="Debugger">
+            <header class="panel-head">
+              <span class="panel-idx">04</span><h2>Debugger</h2>
+              <span class="panel-meta"><span class="chip chip-ok" id="dbg-chip">No issues</span></span>
+            </header>
+            <div class="panel-body"><div class="dbg-body" id="dbg-body"></div></div>
+          </section>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ================= LEARN ================= -->
+  <section class="view" id="view-learn">
+    <div class="page">
+      <span class="eyebrow">Learning center</span>
+      <h1 class="page-title">Programming concepts</h1>
+      <p class="page-lead">Short lessons on the ideas the visualizer shows. Each lesson links to an example you can step through.</p>
+      <div class="learn">
+        <nav class="lesson-nav" id="lesson-nav" aria-label="Lessons"></nav>
+        <article class="lesson" id="lesson"></article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= EXAMPLES ================= -->
+  <section class="view" id="view-examples">
+    <div class="page">
+      <span class="eyebrow">Ready-made examples</span>
+      <h1 class="page-title">Pick a program, press Step</h1>
+      <p class="page-lead">Every example loads into the workspace with its code and a complete execution trace. No typing needed.</p>
+      <div class="filters" id="ex-filters" role="group" aria-label="Filter examples"></div>
+      <div class="ex-grid" id="ex-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= ABOUT ================= -->
+  <section class="view" id="view-about">
+    <div class="page">
+      <span class="eyebrow">About the platform</span>
+      <h1 class="page-title">Built to make memory visible</h1>
+      <p class="page-lead">Many beginners struggle with C because the interesting part, what happens in memory, is invisible. <span data-brand>MemScope</span> shows it step by step.</p>
+
+      <div class="about-grid">
+        <div class="about-card">
+          <h3>Where the project stands</h3>
+          <ul>
+            <li><span class="state done">Done</span>Interface, themes, workspace layout</li>
+            <li><span class="state done">Done</span>Step / previous / run / reset and timeline</li>
+            <li><span class="state mock">Mock</span>Execution traces are prepared by hand</li>
+            <li><span class="state next">Next</span>C engine that analyses the student's own code</li>
+          </ul>
+        </div>
+        <div class="about-card">
+          <h3>Supported in the first version</h3>
+          <ul>
+            <li><span class="state done">v1</span>Variables: int, float, char</li>
+            <li><span class="state done">v1</span>Conditions and loops</li>
+            <li><span class="state done">v1</span>Arrays and matrices</li>
+            <li><span class="state done">v1</span>Functions and the call stack</li>
+            <li><span class="state next">Later</span>Stacks, queues, pointers, linked lists</li>
+          </ul>
+        </div>
+        <div class="about-card wide">
+          <h3>One data format connects the interface and the engine</h3>
+          <p style="margin-bottom:12px">The interface only reads <em>snapshots</em>: one complete picture of memory per step. Anything that produces this format can drive the visualizer, including the future C engine.</p>
+<pre class="snippet mono">{
+  "step": 3,
+  "line": 8,
+  "explain": "Reads nums[1] and adds it to total.",
+  "frames": [{ "fn": "main", "line": 8, "vars": [{ "name": "total", "type": "int", "value": 11, "state": "changed" }] }],
+  "arrays": [{ "name": "nums", "type": "int", "values": [4, 7, 1], "active": [1], "changed": [] }],
+  "matrices": [],
+  "output": "",
+  "error": null
+}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<noscript><p style="padding:24px">This application needs JavaScript.</p></noscript>
+
+<!-- GSAP drives the animations. If it cannot load, CSS fallbacks take over. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+<script src="js/config.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/dom.js"></script>
+<script src="js/anim.js"></script>
+<script src="js/trace-builder.js"></script>
+<script src="js/examples.js"></script>
+<script src="js/player.js"></script>
+<script src="js/editor.js"></script>
+<script src="js/renderers.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/splitter.js"></script>
+<script src="js/workspace.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
